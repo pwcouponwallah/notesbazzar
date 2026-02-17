@@ -4,6 +4,65 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ExamType, Note } from '../types';
 import { supabase } from '../supabaseClient';
 
+// Extracted ProductCard for better state management of images
+const ProductCard: React.FC<{ note: Note }> = ({ note }) => {
+  const [isHovered, setIsHovered] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  
+  // Use second image for hover if available, otherwise stay on first
+  const displayImage = isHovered && note.previewImages[1] ? note.previewImages[1] : (note.previewImages[0] || 'https://via.placeholder.com/400x500');
+
+  return (
+    <div 
+      className="bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-xl transition-all group flex flex-col h-full relative"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      <div className="absolute top-7 right-7 z-10 bg-orange-500 text-white px-2 py-0.5 rounded text-[10px] font-bold shadow-sm">
+        {note.studentsBought || '0'} Buy
+      </div>
+      
+      <div className="relative aspect-[3/4] bg-slate-100 rounded-xl mb-4 overflow-hidden shadow-inner">
+        {/* Skeleton Loader */}
+        {!imgLoaded && (
+          <div className="absolute inset-0 bg-slate-200 animate-pulse z-0"></div>
+        )}
+        
+        <img 
+          src={displayImage}
+          loading="lazy"
+          onLoad={() => setImgLoaded(true)}
+          onError={(e) => {
+            (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x500?text=Notes+Bazaar';
+            setImgLoaded(true);
+          }}
+          className={`w-full h-full object-cover transition-transform duration-700 z-10 relative ${isHovered ? 'scale-110' : 'scale-100'} ${imgLoaded ? 'opacity-100' : 'opacity-0'}`} 
+          alt={note.title} 
+        />
+        
+        {note.isBestseller && (
+          <span className="absolute top-3 left-3 bg-accent text-white px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider z-20">Topper Choice</span>
+        )}
+      </div>
+
+      <div className="flex-1">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-500 rounded uppercase tracking-wide">{note.examType}</span>
+        </div>
+        <h3 className="font-bold text-slate-800 mb-2 leading-snug group-hover:text-primary transition-colors text-lg">{note.title}</h3>
+        <p className="text-xs text-slate-400 mb-4 line-clamp-1">{note.category} | {note.description}</p>
+      </div>
+      
+      <div className="flex items-center justify-between mt-auto pt-4 border-t border-slate-50">
+        <span className="text-2xl font-bold text-slate-900">₹{note.price}</span>
+        <Link to={`/product/${note.id}`} className="px-5 py-2.5 bg-[#3b71ca] text-white text-sm font-bold rounded-lg hover:bg-blue-700 transition-all shadow-md">
+          Buy Now
+        </Link>
+      </div>
+    </div>
+  );
+};
+
 const Shop: React.FC = () => {
   const [searchParams] = useSearchParams();
   const initialExam = searchParams.get('exam') as ExamType || ExamType.ALL;
@@ -112,38 +171,7 @@ const Shop: React.FC = () => {
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredNotes.length > 0 ? filteredNotes.map(note => (
-                <div key={note.id} className="bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-xl transition-all group flex flex-col h-full relative">
-                  <div className="absolute top-7 right-7 z-10 bg-orange-500 text-white px-2 py-0.5 rounded text-[10px] font-bold shadow-sm">
-                    {note.studentsBought} Buy
-                  </div>
-                  
-                  <div className="relative aspect-[3/4] bg-slate-100 rounded-xl mb-4 overflow-hidden shadow-inner">
-                    <img 
-                      src={note.previewImages?.[0] || 'https://via.placeholder.com/400x500'} 
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x500?text=Notes+Bazaar';
-                      }}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
-                      alt={note.title} 
-                    />
-                    {note.isBestseller && (
-                      <span className="absolute top-3 left-3 bg-accent text-white px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider">Topper Choice</span>
-                    )}
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-500 rounded uppercase tracking-wide">{note.examType}</span>
-                    </div>
-                    <h3 className="font-bold text-slate-800 mb-2 leading-snug group-hover:text-primary transition-colors text-lg">{note.title}</h3>
-                    <p className="text-xs text-slate-400 mb-4 line-clamp-1">{note.category} | {note.description}</p>
-                  </div>
-                  <div className="flex items-center justify-between mt-auto pt-4 border-t border-slate-50">
-                    <span className="text-2xl font-bold text-slate-900">₹{note.price}</span>
-                    <Link to={`/product/${note.id}`} className="px-5 py-2.5 bg-[#3b71ca] text-white text-sm font-bold rounded-lg hover:bg-blue-700 transition-all shadow-md">
-                      Buy Now
-                    </Link>
-                  </div>
-                </div>
+                <ProductCard key={note.id} note={note} />
               )) : (
                 <div className="col-span-full py-20 text-center bg-white rounded-[40px] border border-slate-100">
                   <p className="text-xl text-slate-400">No notes found matching your criteria.</p>

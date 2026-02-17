@@ -311,6 +311,7 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ user }) => {
                  <div key={i} className="w-full relative bg-white border-b border-slate-100 p-4 md:p-8">
                     <img 
                       src={img} 
+                      loading="lazy"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src = 'https://via.placeholder.com/800x1000?text=Preview+Image+Unavailable';
                       }}
